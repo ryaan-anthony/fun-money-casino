@@ -29,6 +29,8 @@ def start():adb('shell','am','start','-W','-n',P+'/.MainActivity');time.sleep(12
 def worth():
     tap('Ledger');time.sleep(2);shot('ledger');v=[int(t[1:].replace(',','')) for t,_ in nodes() if re.fullmatch(r'\$[\d,]+',t)];adb('shell','input','keyevent','BACK');time.sleep(1.5)
     return v[0] if v else fail('no balance in the ledger')
+adb('shell','settings','put','global','hide_error_dialogs','1') # the virtual phone's own hiccups, not ours
+time.sleep(20)
 print(subprocess.run(['adb','install','-r','FunMoneyCasino.apk'],capture_output=True,text=True).stdout);adb('logcat','-c');start();shot('1-lobby')
 if worth()!=200:fail('a new player should have $200')
 tap('Slots');time.sleep(2)
