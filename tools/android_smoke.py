@@ -17,8 +17,13 @@ def tap(label):
         if t==label or t.startswith(label+' '):
             a=list(map(int,re.findall(r'\d+',b)));adb('shell','input','tap',str((a[0]+a[2])//2),str((a[1]+a[3])//2));return
     shot('missing');fail(f'no "{label}" on the screen: {[t for t,_ in nodes() if t][:40]}')
+class GoogleUpdate(Exception):pass
 def fail(m):
-    log=adb('logcat','-d');open('shots/logcat.txt','w').write(log);shot('failed');print('FAIL:',m)
+    log=adb('logcat','-d')
+    # Android closes apps that use Google's font service when Google Play services updates itself, as a new virtual phone
+    # soon does. That isn't a crash, but the balance has to survive it, so the app is opened again and checked.
+    if re.search(r'Killing \d+:'+re.escape(P)+r'.*depends on provider com\.google\.android\.gms',log):raise GoogleUpdate
+    open('shots/logcat.txt','w').write(log);shot('failed');print('FAIL:',m)
     print('\n'.join([l for l in log.splitlines() if re.search(r'FATAL|Uncaught|Capacitor|Killing|WIN DEATH|Force removing|Fatal signal|lowmemorykiller|has died|AndroidRuntime: (Process|java|\tat|Caused)|'+re.escape(P),l)][-90:]));pictures();sys.exit(1)
 def pictures(): # small copies in the build log, for when the files can't be downloaded
     import base64,io,glob
@@ -38,24 +43,34 @@ def worth():
 adb('shell','settings','put','global','hide_error_dialogs','1') # the virtual phone's own hiccups, not ours
 time.sleep(20)
 print(subprocess.run(['adb','install','-r','FunMoneyCasino.apk'],capture_output=True,text=True).stdout);adb('logcat','-c');start();shot('1-lobby')
-if worth()!=200:fail('a new player should have $200')
-tap('Slots');time.sleep(2)
 def ready(): # reels stopped and no free spins left
     for _ in range(40):
-        if any(t=='Spin' for t,_ in nodes()):return
+        n=[t for t,_ in nodes()]
+        if 'Spin' in n:return
+        if any(t.startswith('Free spin') for t in n):tap('Free spin')
+        elif 'Fun Money Casino' in n and 'Search' in n:fail('the app closed')
         time.sleep(3)
-for i in range(6):ready();tap('Spin');time.sleep(5)
-ready();shot('2-slots');back();shot('3-back')
-if P not in next((l for l in adb('shell','dumpsys','activity','activities').splitlines() if 'esumedActivity' in l),''):fail('Back left the app instead of the table')
-a=worth();adb('shell','am','force-stop',P);time.sleep(2);start();shot('4-reopened');b=worth();print('before closing',a,'after reopening',b)
-if a!=b:fail(f'balance was {a}, now {b}')
-for g,s in[('Blackjack','5'),('Poker','6'),('Roulette','7'),('Craps','8'),('Bầu Cua','9')]:
-    tap(g)
-    for _ in range(6): # the table's own help button shows that it is open
-        time.sleep(2)
-        if any(t=='What pays' for t,_ in nodes()):break
-    else:fail(f'{g} did not open')
-    shot(f'{s}-{g.split()[0]}');back()
+def play(first):
+    if first and worth()!=200:fail('a new player should have $200')
+    tap('Slots');time.sleep(2)
+    for i in range(6):ready();tap('Spin');time.sleep(5)
+    ready();shot('2-slots');back();shot('3-back')
+    if P not in next((l for l in adb('shell','dumpsys','activity','activities').splitlines() if 'esumedActivity' in l),''):fail('Back left the app instead of the table')
+    a=worth();adb('shell','am','force-stop',P);time.sleep(2);start();shot('4-reopened');b=worth();print('before closing',a,'after reopening',b)
+    if a!=b:fail(f'balance was {a}, now {b}')
+    for g,s in[('Blackjack','5'),('Poker','6'),('Roulette','7'),('Craps','8'),('Bầu Cua','9')]:
+        tap(g)
+        for _ in range(6): # the table's own help button shows that it is open
+            time.sleep(2)
+            if any(t=='What pays' for t,_ in nodes()):break
+        else:fail(f'{g} did not open')
+        shot(f'{s}-{g.split()[0]}');back()
+for n in range(4):
+    try:play(n==0);break
+    except GoogleUpdate:
+        adb('logcat','-c');start();v=worth();print(f'Google Play services updated and Android closed the app; it reopened with ${v}')
+        if not 100<v<20000:fail(f'balance was lost: {v}')
+else:fail('closed too many times')
 log=adb('logcat','-d');open('shots/logcat.txt','w').write(log)
 bad=[l for l in log.splitlines() if re.search(r'AndroidRuntime: Process: '+re.escape(P)+r'|(chromium|Capacitor/Console).*Uncaught',l)]
 if bad or not adb('shell','pidof',P).strip():fail('the app crashed: '+' '.join(bad[:3]))

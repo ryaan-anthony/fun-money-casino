@@ -36,7 +36,7 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
-        <!-- The game brings its own fonts. Without this the app is tied to Google's font service, and closes when that updates -->
+        <!-- The game brings its own fonts, so it doesn't load Google's emoji font -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
