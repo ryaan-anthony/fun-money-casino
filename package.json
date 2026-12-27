@@ -1,0 +1,28 @@
+{
+  "name": "fun-money-casino",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test test/rules.test.js",
+    "test:screen": "node test/screen.test.js",
+    "sync": "cap sync",
+    "test:mutants": "node test/mutants.js"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "playwright": "^1.63.0",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/preferences": "^9.0.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

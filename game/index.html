@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fun Money Casino</title>
+<meta name="claude:search" content="A pretend-money casino game for a phone with six tables: slots, blackjack, Texas Hold'em poker against computer players, roulette, craps, and Bầu Cua (Hoo Hey How, the fish-prawn-crab dice game). The player starts with $200 of play money and visits an ATM when it runs out. A ledger tracks the balance. The lobby looks like a loud casino carpet and each table has its own felt color.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:"Shrikhand";font-weight:400;font-display:block;src:url(fonts/shrikhand.woff2) format("woff2")}
+@font-face{font-family:"Be Vietnam Pro";font-weight:500;font-display:block;src:url(fonts/bevietnam-vi-500.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0309,U+0323,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Be Vietnam Pro";font-weight:500;font-display:block;src:url(fonts/bevietnam-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+2191}
+@font-face{font-family:"Be Vietnam Pro";font-weight:700;font-display:block;src:url(fonts/bevietnam-vi-700.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0309,U+0323,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Be Vietnam Pro";font-weight:700;font-display:block;src:url(fonts/bevietnam-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+2191}
+@font-face{font-family:"Be Vietnam Pro";font-weight:900;font-display:block;src:url(fonts/bevietnam-vi-900.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0309,U+0323,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Be Vietnam Pro";font-weight:900;font-display:block;src:url(fonts/bevietnam-900.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212,U+2191}
+/* Casino carpet lobby; every table floods the screen with its own felt. One palette in both themes. */
+:root{color-scheme:dark;--cream:#fff1d6;--ink:#2a0d12;--sun:#ffd23f;--red:#d92b3a;--teal:#14808a;--felt:#7d0f2c;
+--show:Shrikhand,Georgia,serif;--body:"Be Vietnam Pro",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--felt);color:var(--cream);font:500 16px/1.4 var(--body);user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:background .3s}
+button{font:700 16px/1.1 var(--body);color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:100%;padding:var(--safe-area-inset-top,env(safe-area-inset-top,0px)) var(--safe-area-inset-right,env(safe-area-inset-right,0px)) var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) var(--safe-area-inset-left,env(safe-area-inset-left,0px));max-width:520px;margin:auto;display:flex;flex-direction:column;position:relative}
+.screen{flex:1;min-height:0;display:none;flex-direction:column;padding:4px 12px 12px;overflow-y:auto;overflow-x:hidden}
+.screen.on{display:flex}
+.btn{min-height:50px;border-radius:14px;padding:0 14px;background:#0004;color:var(--cream);flex:1}
+.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.38}
+.btn.go{background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #b57e00;font-weight:900}
+.btn.go:active{box-shadow:0 2px 0 #b57e00}
+.row{display:flex;gap:8px}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<!-- slot symbols -->
+<symbol id="s-wild" viewBox="0 0 100 100"><path d="M26 22h48l20 24-44 42L6 46z" fill="#33c3d6"/><path d="M26 22h48l-10 24H36z" fill="#a9f0f5"/><path d="M6 46h30l14 42z" fill="#1c93ab"/><path d="M94 46H64L50 88z" fill="#127a93"/><path d="M36 46h28L50 88z" fill="#5bd9e6"/><rect x="8" y="52" width="84" height="25" rx="6" fill="#2a0d12"/><text x="50" y="71.500" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="20" fill="#ffd23f" letter-spacing="1">WILD</text></symbol>
+<symbol id="s-seven" viewBox="0 0 100 100"><path d="M16 16h70v18C66 52 58 68 57 90H33c1-22 10-38 26-53H34v9H16z" fill="#8c0f22" transform="translate(4 4)"/><path d="M16 14h70v18C66 50 58 66 57 88H33c1-22 10-38 26-53H34v9H16z" fill="#e5293b" stroke="#fff1d6" stroke-width="4" stroke-linejoin="round"/><path d="M22 20h58" stroke="#ff8d8d" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="s-bell" viewBox="0 0 100 100"><circle cx="50" cy="83" r="9" fill="#a35a00"/><path d="M50 12c-20 0-26 18-27 36-1 13-5 19-11 26h76c-6-7-10-13-11-26-1-18-7-36-27-36z" fill="#f7b51d"/><path d="M50 12c20 0 26 18 27 36 1 13 5 19 11 26H62c4-20 4-46-12-62z" fill="#d98a08"/><path d="M34 32c-3 8-3 18-5 28" stroke="#ffe79a" stroke-width="6" stroke-linecap="round" fill="none"/><rect x="9" y="70" width="82" height="9" rx="4.500" fill="#ffd35a"/></symbol>
+<symbol id="s-shoe" viewBox="0 0 100 100"><path d="M24 86C8 60 10 14 50 14s42 46 26 72" fill="none" stroke="#1d4fa3" stroke-width="21"/><path d="M22 83C8 58 11 14 50 14s42 44 28 69" fill="none" stroke="#4d8bef" stroke-width="13"/><g fill="#fff1d6"><circle cx="21" cy="66" r="3.500"/><circle cx="18" cy="46" r="3.500"/><circle cx="28" cy="27" r="3.500"/><circle cx="50" cy="16" r="3.500"/><circle cx="72" cy="27" r="3.500"/><circle cx="82" cy="46" r="3.500"/><circle cx="79" cy="66" r="3.500"/></g></symbol>
+<symbol id="s-cherry" viewBox="0 0 100 100"><path d="M32 62C36 40 50 24 72 14M70 66C70 44 70 30 72 14" fill="none" stroke="#3d7a22" stroke-width="5" stroke-linecap="round"/><path d="M72 14c-18-8-34-2-40 8 16 6 32 2 40-8z" fill="#5fae34"/><circle cx="31" cy="70" r="19" fill="#d3142f"/><circle cx="70" cy="74" r="19" fill="#b80d28"/><path d="M20 66c1-6 5-9 9-9M59 70c1-6 5-9 9-9" stroke="#ff96a0" stroke-width="5" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="s-lemon" viewBox="0 0 100 100"><path d="M10 62c2-28 28-46 54-38 8-6 18-6 22-2 4 5 3 14-4 21 6 26-14 46-40 44-12 0-18 3-24 0-6-4-9-14-8-25z" fill="#f4d312"/><path d="M82 43c6 26-14 46-40 44-12 0-18 3-24 0 36 0 58-16 64-44z" fill="#d5a905"/><path d="M26 54c4-11 13-18 24-19" stroke="#fff6a8" stroke-width="7" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="s-plum" viewBox="0 0 100 100"><path d="M52 26c0-8 4-14 10-18" stroke="#6a4420" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M54 22c10-14 26-14 34-8-8 12-22 16-34 8z" fill="#5fae34"/><ellipse cx="49" cy="58" rx="34" ry="33" fill="#7a37a8"/><path d="M49 25c-10 14-12 46 0 66 24 0 34-15 34-33S71 27 49 25z" fill="#5b2384"/><path d="M26 50c2-8 7-13 13-15" stroke="#cf9cf0" stroke-width="6" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="s-star" viewBox="0 0 100 100"><path d="M50 5l13 28 31 4-23 21 6 31-27-15-27 15 6-31L6 37l31-4z" fill="#ff5d8f" stroke="#fff1d6" stroke-width="4" stroke-linejoin="round"/><path d="M50 5l13 28 31 4-23 21 6 31-27-15z" fill="#d92f68"/><rect x="14" y="40" width="72" height="24" rx="6" fill="#2a0d12"/><text x="50" y="58.500" text-anchor="middle" font-family="Be Vietnam Pro,sans-serif" font-weight="900" font-size="18" fill="#fff1d6">BONUS</text></symbol>
+<!-- Bầu Cua faces -->
+<g id="g-ink" stroke="#2a0d12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></g>
+<symbol id="b-nai" viewBox="0 0 100 100"><g stroke="#2a0d12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M38 40C30 32 26 22 28 8M29 24C22 22 16 16 14 8M33 34C22 34 13 30 8 22M62 40c8-8 12-18 10-32M71 24c7-2 13-8 15-16M67 34c11 0 20-4 25-12" fill="none" stroke="#7b4a1e" stroke-width="6"/><path d="M33 46C22 40 12 42 6 50c8 8 20 8 28 4zM67 46c11-6 21-4 27 4-8 8-20 8-28 4z" fill="#c9803a"/><path d="M50 36c-13 0-20 8-20 20 0 14 7 36 20 36s20-22 20-36c0-12-7-20-20-20z" fill="#dd9446"/><path d="M50 70c-8 0-12 6-11 12 1 7 6 10 11 10s10-3 11-10c1-6-3-12-11-12z" fill="#fbe3bd" stroke="none"/><ellipse cx="50" cy="77" rx="6" ry="4.500" fill="#2a0d12"/></g><circle cx="40" cy="60" r="4.500" fill="#2a0d12"/><circle cx="60" cy="60" r="4.500" fill="#2a0d12"/><g fill="#fff"><circle cx="41.500" cy="58.500" r="1.500"/><circle cx="61.500" cy="58.500" r="1.500"/><circle cx="50" cy="44" r="2"/><circle cx="44" cy="48" r="1.600"/><circle cx="56" cy="48" r="1.600"/></g></symbol>
+<symbol id="b-bau" viewBox="0 0 100 100"><g stroke="#2a0d12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M52 20C50 12 54 7 62 6" fill="none" stroke="#5a3b16" stroke-width="6"/><path d="M54 16c10-10 26-8 34 2-10 10-26 10-34-2z" fill="#4f9d3a"/><path d="M52 17c-12 0-19 8-19 18 0 8 3 11 0 17-3 5-13 9-13 23 0 13 13 19 31 19s31-6 31-19c0-14-10-18-13-23-3-6 1-9 1-17 0-10-6-18-18-18z" fill="#8cc63f"/><path d="M56 17c10 2 14 9 14 18 0 8-4 11-1 17 3 5 13 9 13 23 0 13-13 19-31 19 20-10 22-30 10-42-6-9 2-24-5-35z" fill="#5f9c2a" stroke="none"/><path d="M41 28c-3 6-1 12-1 14M31 66c-4 5-4 12-1 17" fill="none" stroke="#e3f7a8" stroke-width="5"/></g><path d="M36 52c10 5 24 5 32 0" stroke="#d92b3a" stroke-width="6" fill="none"/></symbol>
+<symbol id="b-ga" viewBox="0 0 100 100"><g stroke="#2a0d12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M62 58C70 40 72 22 92 14c4 14 2 26-4 38 6-2 8-1 9 1-4 14-14 24-28 26z" fill="#14808a"/><path d="M64 58c6-12 10-24 22-30M70 64c8-4 14-8 19-13" fill="none" stroke="#7fdbe0"/><path d="M42 82v12M54 82v12M36 95h11M49 95h11" fill="none" stroke="#e08a12" stroke-width="5"/><path d="M22 28c6-10 20-10 24 2 4 12 16 14 30 24 4 18-10 32-30 32-18 0-28-14-26-30 1-10-2-18 2-28z" fill="#f2f0e6"/><path d="M44 56c10-6 22-4 28 2-2 12-14 18-24 14-6-3-8-12-4-16z" fill="#e8762c"/><path d="M22 24c-4-6 0-12 4-12 0-6 8-8 10-3 5-4 11 0 9 6 4 1 4 8 0 12-7-6-16-7-23-3z" fill="#d92b3a"/><path d="M20 30L6 36l14 6z" fill="#f7b51d"/><path d="M20 43c-4 4-5 12 0 14 5-2 6-9 3-14z" fill="#d92b3a"/></g><circle cx="30" cy="32" r="4" fill="#2a0d12"/><circle cx="31.300" cy="30.800" r="1.300" fill="#fff"/></symbol>
+<symbol id="b-ca" viewBox="0 0 100 100"><g stroke="#2a0d12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M70 50C80 34 90 28 97 26c-4 14-4 34 0 48-8-2-18-8-27-24z" fill="#f28a1c"/><path d="M30 32c8-14 24-18 36-14-2 8-2 12 2 20zM36 70c4 12 14 16 24 14-2-6-1-12 2-18z" fill="#f28a1c"/><path d="M4 52C14 32 34 26 50 28c14 2 22 12 28 22-6 12-16 22-30 24C30 76 14 70 4 52z" fill="#ff5a36"/><path d="M4 52c12 10 40 14 74-2-6 12-16 22-30 24C30 76 14 70 4 52z" fill="#ffd9a0" stroke="none"/><path d="M4 52C14 32 34 26 50 28c14 2 22 12 28 22-6 12-16 22-30 24C30 76 14 70 4 52z" fill="none"/><path d="M34 34c8 10 8 24 0 36" fill="none"/><path d="M44 40c4 3 4 8 0 11M44 52c4 3 4 8 0 11M54 38c4 3 4 8 0 11M54 50c4 3 4 8 0 11M64 44c4 3 4 8 0 11" fill="none" stroke-width="2.500"/></g><circle cx="21" cy="46" r="6" fill="#fff" stroke="#2a0d12" stroke-width="2.500"/><circle cx="20" cy="46" r="2.800" fill="#2a0d12"/></symbol>
+<symbol id="b-cua" viewBox="0 0 100 100"><g stroke="#2a0d12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M24 60L8 58 4 68M26 70L12 72l-2 10M32 78l-10 6 2 10M76 60l16-2 4 10M74 70l14 2 2 10M68 78l10 6-2 10" fill="none" stroke="#a81c12" stroke-width="6"/><path d="M28 54C18 52 14 44 16 36M72 54c10-2 14-10 12-18" fill="none" stroke="#c9281a" stroke-width="8"/><path d="M18 38C6 36 2 24 8 12c4 4 6 8 7 13 2-6 6-11 12-13 6 12 2 24-9 26zM82 38c12-2 16-14 10-26-4 4-6 8-7 13-2-6-6-11-12-13-6 12-2 24 9 26z" fill="#ee3f24"/><path d="M42 44V32M58 44V32" fill="none"/><path d="M50 42c-20 0-30 10-30 22 0 13 14 22 30 22s30-9 30-22c0-12-10-22-30-22z" fill="#ee3f24"/><path d="M80 64c0 13-14 22-30 22s-30-9-30-22c16 12 44 12 60 0z" fill="#b8200f" stroke="none"/><path d="M42 68c4 5 12 5 16 0" fill="none"/></g><circle cx="42" cy="30" r="6" fill="#fff" stroke="#2a0d12" stroke-width="2.500"/><circle cx="58" cy="30" r="6" fill="#fff" stroke="#2a0d12" stroke-width="2.500"/><circle cx="43" cy="31" r="2.600" fill="#2a0d12"/><circle cx="57" cy="31" r="2.600" fill="#2a0d12"/><g fill="#ff9a7a"><circle cx="34" cy="55" r="3"/><circle cx="66" cy="55" r="3"/></g></symbol>
+<symbol id="b-tom" viewBox="0 0 100 100"><g stroke="#2a0d12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M30 24C50 4 76 4 96 16M28 28C50 12 70 14 88 28" fill="none" stroke="#c23b1e" stroke-width="3"/><path d="M46 52l-8 10M56 56l-6 10M62 64l-9 7M62 73l-10 3" fill="none" stroke="#c23b1e" stroke-width="4"/><path d="M42 82c-12-6-24-2-32 4 8 1 10 3 12 5-3 2-4 4-4 6 10 1 20-3 27-7z" fill="#e8432e"/><path d="M8 34c10-14 30-18 48-12 22 8 34 26 30 44-4 17-20 26-44 26 2-4 2-8 0-12 14 0 22-5 22-15 0-9-8-13-20-13C28 52 14 46 8 34z" fill="#ff8a5c"/><path d="M50 21c-2 10-2 22-1 31M66 27c-6 8-9 17-9 28M80 40c-9 4-15 10-18 18M86 58c-9-1-17 1-22 6M80 76c-6-5-12-8-17-8M62 88c-2-5-4-8-8-10" fill="none" stroke="#c23b1e"/><path d="M8 34c10-14 28-17 42-13-2 10-2 21-1 31-19 1-35-6-41-18z" fill="#ff6a3d"/></g><circle cx="26" cy="33" r="5" fill="#fff" stroke="#2a0d12" stroke-width="2.500"/><circle cx="25" cy="33" r="2.400" fill="#2a0d12"/></symbol>
+<!-- suits -->
+<symbol id="u0" viewBox="0 0 100 100"><path d="M50 6C40 28 10 40 10 62c0 20 26 24 36 10-1 10-4 16-12 22h32c-8-6-11-12-12-22 10 14 36 10 36-10C90 40 60 28 50 6z"/></symbol>
+<symbol id="u1" viewBox="0 0 100 100"><path d="M50 92C36 74 6 56 6 32 6 10 38 2 50 26 62 2 94 10 94 32 94 56 64 74 50 92z"/></symbol>
+<symbol id="u2" viewBox="0 0 100 100"><path d="M50 4l36 46-36 46-36-46z"/></symbol>
+<symbol id="u3" viewBox="0 0 100 100"><path d="M46 68C36 86 6 80 6 58c0-18 18-24 28-18C22 22 34 6 50 6s28 16 16 34c10-6 28 0 28 18 0 22-30 28-40 10 1 12 4 20 12 26H34c8-6 11-14 12-26z"/></symbol>
+<symbol id="crown" viewBox="0 0 100 60"><path d="M8 54L4 14l24 18L50 4l22 28 24-18-4 40z"/></symbol>
+</defs></svg>
+
+<div id="app">
+<style>
+#top{display:flex;align-items:center;gap:8px;padding:8px 12px;height:60px;flex:none}
+#top h1{font:400 22px/1.1 var(--show);margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:3px}
+#top h1.vn{font:900 21px/1.3 var(--body)}
+.ib{width:44px;height:44px;border-radius:50%;background:#0003;display:grid;place-items:center;flex:none}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#bal{height:44px;border-radius:22px;background:var(--cream);color:var(--ink);padding:0 16px;font:400 21px/44px var(--show);flex:none;font-variant-numeric:tabular-nums}
+#bal.up{animation:bump .4s}@keyframes bump{40%{transform:scale(1.14);background:var(--sun)}}
+</style>
+<header id="top">
+<button class="ib" id="back" aria-label="Back to the casino floor" hidden><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+<h1 id="name"></h1>
+<button class="ib" id="help" aria-label="What pays" hidden><svg viewBox="0 0 24 24"><path d="M8 9a4 4 0 1 1 5.500 3.700c-1 .5-1.500 1.200-1.500 2.300M12 19.500v.1"/></svg></button>
+<button id="bal" aria-label="Balance, open the ledger">$200</button>
+</header>
+
+<style>
+#lobby{padding-top:0;gap:10px;justify-content:space-between}
+#sign{position:relative;flex:none;text-align:center;font:400 clamp(38px,12vw,54px)/.98 var(--show);color:var(--ink);background:var(--sun);border-radius:26px;padding:16px 10px 18px;box-shadow:0 6px 0 #b57e00}
+#sign span{color:#a5132f}
+#sign::before{content:"";position:absolute;inset:6px;border-radius:21px;border:5px dotted #fff7da;animation:bulb 1.2s steps(2) infinite}
+@keyframes bulb{50%{opacity:.45}}
+#floor{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:340px;grid-auto-rows:1fr}
+#floor button{position:relative;border-radius:22px;overflow:hidden;background:var(--c);box-shadow:0 5px 0 #0005;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;min-height:104px}
+#floor button:active{transform:translateY(3px);box-shadow:0 2px 0 #0005}
+#floor svg{position:absolute;inset:0;width:100%;height:100%}
+#floor b{position:relative;width:100%;font:400 21px/1.15 var(--show);padding:20px 14px 10px;background:linear-gradient(#0000,var(--c) 55%)}
+#floor b.vn{font:900 20px/1.3 var(--body)}
+#desk{flex:none}
+#desk .btn{background:var(--cream);color:var(--ink);box-shadow:0 5px 0 #0005;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px}
+#desk svg{width:30px;height:30px}
+</style>
+<main id="lobby" class="screen">
+<div id="sign">Fun <span>Money</span><br>Casino</div>
+<div id="floor">
+<button data-go="slots" style="--c:#0e6f78"><svg viewBox="0 0 170 130" preserveAspectRatio="xMidYMid slice"><path d="M0 100h170v30H0z" fill="#0a525a"/><rect x="38" y="14" width="88" height="104" rx="16" fill="#8e1626"/><rect x="34" y="10" width="88" height="104" rx="16" fill="#e2374a"/><path d="M34 34a24 24 0 0 1 24-24h40a24 24 0 0 1 24 24z" fill="#ffd23f"/><rect x="42" y="40" width="72" height="36" rx="6" fill="#fff1d6"/><path d="M66 40v36M90 40v36" stroke="#d8b98b" stroke-width="2"/><use href="#s-seven" x="43" y="47" width="22" height="22"/><use href="#s-seven" x="67" y="47" width="22" height="22"/><use href="#s-seven" x="91" y="47" width="22" height="22"/><path d="M122 62h12V34" stroke="#c9d3d6" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="134" cy="30" r="9" fill="#ffd23f"/></svg><b>Slots</b></button>
+<button data-go="bj" style="--c:#0d6b4b"><svg viewBox="0 0 170 130" preserveAspectRatio="xMidYMid slice"><path d="M-10 -6h190c0 70-40 112-95 112S-10 64-10 -6z" fill="#5b2a12"/><path d="M2 -6h166c0 62-36 100-83 100S2 56 2 -6z" fill="#128a60"/><path d="M34 22c14 34 88 34 102 0" fill="none" stroke="#8fe0b8" stroke-width="2.500"/><g transform="rotate(-10 74 56)"><rect x="54" y="30" width="36" height="52" rx="5" fill="#fff"/><text x="59" y="48" font-family="Be Vietnam Pro" font-weight="900" font-size="17" fill="#17171c">A</text><use href="#u0" x="66" y="53" width="20" height="24" fill="#17171c"/></g><g transform="rotate(10 104 56)"><rect x="86" y="32" width="36" height="52" rx="5" fill="#fff"/><text x="91" y="50" font-family="Be Vietnam Pro" font-weight="900" font-size="17" fill="#d3142f">K</text><use href="#u1" x="98" y="56" width="20" height="22" fill="#d3142f"/></g></svg><b>Blackjack</b></button>
+<button data-go="poker" style="--c:#5a1b4c"><svg viewBox="0 0 170 130" preserveAspectRatio="xMidYMid slice"><rect x="10" y="12" width="150" height="84" rx="42" fill="#33102b"/><rect x="18" y="19" width="134" height="70" rx="35" fill="#8a3076"/><g fill="#fff"><rect x="38" y="36" width="18" height="26" rx="3"/><rect x="58" y="36" width="18" height="26" rx="3"/><rect x="78" y="36" width="18" height="26" rx="3"/><rect x="98" y="36" width="18" height="26" rx="3"/></g><rect x="118" y="36" width="18" height="26" rx="3" fill="#a5132f"/><g fill="#17171c"><use href="#u0" x="41" y="42" width="12" height="14"/><use href="#u3" x="81" y="42" width="12" height="14"/></g><g fill="#d3142f"><use href="#u1" x="61" y="42" width="12" height="14"/><use href="#u2" x="101" y="42" width="12" height="14"/></g><g stroke="#fff" stroke-width="2" stroke-dasharray="5 4"><circle cx="74" cy="76" r="8" fill="#d92b3a"/><circle cx="90" cy="74" r="8" fill="#14808a"/><circle cx="83" cy="70" r="8" fill="#e08a12"/></g></svg><b>Poker</b></button>
+<button data-go="roul" style="--c:#5f2817"><svg viewBox="0 0 170 130" preserveAspectRatio="xMidYMid slice"><g id="miniwheel" transform="translate(92 54)"></g></svg><b>Roulette</b></button>
+<button data-go="craps" style="--c:#12508c"><svg viewBox="0 0 170 130" preserveAspectRatio="xMidYMid slice"><path d="M0 92h170" stroke="#fff" stroke-width="3" opacity=".5"/><g transform="rotate(-14 66 54)"><rect x="42" y="30" width="48" height="48" rx="10" fill="#8e1020"/><rect x="40" y="26" width="48" height="48" rx="10" fill="#e8303f"/><g fill="#fff"><circle cx="52" cy="38" r="5"/><circle cx="76" cy="38" r="5"/><circle cx="64" cy="50" r="5"/><circle cx="52" cy="62" r="5"/><circle cx="76" cy="62" r="5"/></g></g><g transform="rotate(16 118 56)"><rect x="96" y="34" width="44" height="44" rx="9" fill="#8e1020"/><rect x="94" y="30" width="44" height="44" rx="9" fill="#e8303f"/><g fill="#fff"><circle cx="105" cy="41" r="4.500"/><circle cx="127" cy="63" r="4.500"/></g></g></svg><b>Craps</b></button>
+<button data-go="bau" style="--c:#c22a1c"><svg viewBox="0 0 170 130" preserveAspectRatio="xMidYMid slice"><rect x="14" y="10" width="142" height="80" rx="10" fill="#8e1a10"/><rect x="14" y="7" width="142" height="80" rx="10" fill="#ffe6a0"/><path d="M61 7v80M109 7v80M14 47h142" stroke="#c22a1c" stroke-width="2.500"/><use href="#b-nai" x="21" y="10" width="34" height="34"/><use href="#b-bau" x="68" y="10" width="34" height="34"/><use href="#b-ga" x="115" y="10" width="34" height="34"/><use href="#b-ca" x="21" y="50" width="34" height="34"/><use href="#b-cua" x="68" y="50" width="34" height="34"/><use href="#b-tom" x="115" y="50" width="34" height="34"/></svg><b class="vn">Bầu Cua</b></button>
+</div>
+<div id="desk" class="row">
+<button class="btn" data-go="atm"><svg viewBox="0 0 30 30"><rect x="3" y="2" width="24" height="26" rx="4" fill="#14808a"/><rect x="7" y="6" width="16" height="8" rx="1.500" fill="#bff3e0"/><rect x="6" y="17" width="18" height="3" rx="1.500" fill="#2a0d12"/><rect x="9" y="18.500" width="12" height="7" fill="#7cc47a"/></svg>ATM</button>
+<button class="btn" data-go="ledger"><svg viewBox="0 0 30 30"><path d="M3 24l8-9 6 5 10-14" fill="none" stroke="#a5132f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Ledger</button>
+</div>
+</main>
+
+<style>
+#slots{gap:12px;justify-content:center}
+#mach{background:#e2374a;border-radius:30px;padding:12px;box-shadow:0 8px 0 #8e1626;position:relative}
+#marq{height:54px;border-radius:20px;background:var(--sun);color:var(--ink);text-align:center;font:400 25px/54px var(--show);margin-bottom:10px;overflow:hidden;white-space:nowrap}
+#marq.win{animation:flash .3s steps(2) 5}@keyframes flash{50%{background:#fff}}
+#mach.free{background:#d92f68;box-shadow:0 8px 0 #861a45}
+#reels{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#5b1019;border-radius:14px;padding:6px;height:clamp(210px,min(64vw,44vh),300px)}
+.reel{overflow:hidden;background:#fff6e4;border-radius:8px;position:relative;box-shadow:inset 0 12px 12px -8px #0006,inset 0 -12px 12px -8px #0006}
+.strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.strip div{height:var(--h);display:grid;place-items:center;transition:opacity .2s}
+.strip svg{width:86%;height:86%}
+.reel.hot{background:#ffe08a}
+#reels.show .strip div{opacity:.3}
+#reels.show .strip div.hit{opacity:1;animation:hit .5s ease-in-out infinite alternate}@keyframes hit{to{transform:scale(1.13)}}
+#lines{position:absolute;inset:6px;pointer-events:none;width:calc(100% - 12px);height:calc(100% - 12px)}
+#lines polyline{fill:none;stroke:#a5132f;stroke-width:5;stroke-linejoin:round;stroke-linecap:round;opacity:.85}
+#sbet{align-items:center}
+#sbet .btn{flex:0 0 56px;font-size:26px;padding:0}
+#sbet output{flex:1;text-align:center;font:400 28px/1.1 var(--show)}
+#sbet small{display:block;font:500 13px/1.2 var(--body)}
+#spin{min-height:66px;font:400 28px var(--show)}
+#auto{flex:0 0 84px}#auto.on{background:var(--cream);color:var(--ink)}
+</style>
+<section id="slots" class="screen">
+<div id="mach"><div id="marq">Lucky Carpet</div><div id="reels"></div></div>
+<div class="row" id="sbet"><button class="btn" id="sless" aria-label="Lower bet">−</button><output id="samt"></output><button class="btn" id="smore" aria-label="Raise bet">+</button></div>
+<div class="row"><button class="btn" id="auto">Auto</button><button class="btn go" id="spin">Spin</button></div>
+</section>
+
+<style>
+.card{width:var(--w,62px);height:calc(var(--w,62px)*1.42);border-radius:calc(var(--w,62px)*.12);background:#fffdf8;color:#17171c;position:relative;flex:none;box-shadow:0 2px 5px #0006}
+.card.r{color:#d3142f}
+.card b{position:absolute;left:9%;top:5%;font:900 calc(var(--w,62px)*.42)/1 var(--body);letter-spacing:-.06em}
+.card svg{position:absolute;right:8%;bottom:7%;width:56%;height:46%;fill:currentColor}
+.card .cr{right:9%;bottom:auto;top:10%;width:30%;height:16%;fill:#e0a010}
+.card.back{background:#a5132f repeating-linear-gradient(45deg,#fff3 0 3px,#0000 3px 8px);border:calc(var(--w,62px)*.07) solid #fffdf8}
+.card.deal{animation:deal .32s cubic-bezier(.2,.8,.3,1)}@keyframes deal{from{transform:translate(120px,-240px) rotate(40deg);opacity:0}}
+.card.turn{animation:turn .3s}@keyframes turn{from{transform:scaleX(0)}}
+.card.lose{filter:brightness(.55)}
+#bj{gap:6px}
+#bjt{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 0}
+.hand{--w:clamp(56px,21vw,96px);display:flex;justify-content:center;min-height:calc(var(--w)*1.42)}
+.hand .card+.card{margin-left:calc(var(--w)*-.36)}
+.hand:has(.card:nth-child(5)) .card+.card{margin-left:calc(var(--w)*-.56)}
+.tot{display:inline-block;min-width:44px;text-align:center;background:var(--cream);color:var(--ink);font:900 17px/30px var(--body);border-radius:15px;padding:0 12px;margin:6px}
+.tot:empty{visibility:hidden}
+#bjsay{font:400 clamp(28px,8.500vw,38px)/1.1 var(--show);text-align:center;min-height:1.15em;color:var(--sun)}
+#bjsay.pop,.say.pop{animation:pop .35s}
+#hands{display:flex;justify-content:center;gap:14px;width:100%}
+#hands>div{text-align:center;padding:6px;border-radius:16px;flex:0 1 auto}
+#hands.multi .hand{--w:clamp(38px,11vw,54px)}
+#hands.multi>div.act{background:#0003;box-shadow:0 0 0 3px var(--sun)}
+#hands .res{font-weight:900;color:var(--sun);display:block;min-height:22px}
+#spot{width:96px;height:96px;border-radius:50%;border:3px dashed #fff8;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+/* chips */
+.chip{--k:#888;width:var(--z,48px);height:var(--z,48px);border-radius:50%;display:grid;place-items:center;flex:none;position:relative;color:#fff;background:conic-gradient(#fff 0 20deg,var(--k) 0 60deg,#fff 0 80deg,var(--k) 0 120deg,#fff 0 140deg,var(--k) 0 180deg,#fff 0 200deg,var(--k) 0 240deg,#fff 0 260deg,var(--k) 0 300deg,#fff 0 320deg,var(--k) 0);box-shadow:0 3px 0 #0006}
+.chip::before{content:"";position:absolute;inset:14%;border-radius:50%;background:var(--k);box-shadow:0 0 0 2px #fff8}
+.chip i{position:relative;font:900 calc(var(--z,48px)*.31)/1 var(--body);font-style:normal;letter-spacing:-.03em}
+.chip.land{animation:land .2s}@keyframes land{from{transform:translateY(-30px) scale(1.4);opacity:.3}}
+.rack{display:flex;justify-content:space-between;padding:8px 2px 4px;flex:none;max-width:420px;width:100%;margin:auto auto 0}
+.rack button{padding:3px;border-radius:50%;transition:transform .15s}
+.rack button.on{transform:translateY(-7px)}.rack button.on .chip{box-shadow:0 0 0 3px var(--sun),0 8px 8px #0006}
+.rack button:disabled{opacity:.35}
+</style>
+<section id="bj" class="screen">
+<div id="bjt">
+<div style="text-align:center"><div class="hand" id="dh"></div><span class="tot" id="dt"></span></div>
+<div id="bjsay" class="say"></div>
+<div id="hands"></div>
+<button id="spot">Tap to bet</button>
+</div>
+<div class="rack"></div>
+<div class="row" id="bjb"></div>
+</section>
+
+<style>
+#poker{gap:8px}
+#felt{flex:1;min-height:330px;background:#7f2a6c;border:12px solid #33102b;border-radius:90px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 6px 10px;box-shadow:inset 0 6px 0 #5e1c50}
+#bots{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:4px}
+.seat{text-align:center;position:relative;font-size:13px;line-height:1.25;transition:opacity .2s}
+.seat.out{opacity:.4}
+.seat .face{width:58px;height:58px;display:block;margin:0 auto 4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #33102b}
+.seat.turn .face,#me.turn{box-shadow:0 0 0 4px var(--sun)}
+.seat b{display:block}
+.seat .hand,#board,#mine{--w:30px;gap:3px}
+.seat .hand{min-height:43px;margin-top:3px}
+.seat .hand .card+.card,#mine .card+.card{margin-left:0}
+.say2{font-weight:700;color:var(--ink);background:var(--cream);border-radius:11px;padding:2px 9px;display:inline-block;min-height:21px}
+.say2:empty{visibility:hidden}
+.dl{text-align:center;position:absolute;top:0;left:calc(50% + 18px);width:22px;height:22px;border-radius:50%;background:#fff;color:#17171c;font:900 13px/22px var(--body)}
+#board{--w:clamp(42px,12.500vw,56px)!important;display:flex;gap:5px;min-height:calc(var(--w)*1.42);justify-content:center}
+#pot{font:400 25px/1.1 var(--show);text-align:center}
+#psay{color:var(--sun);font-weight:700;min-height:22px;text-align:center;padding:0 10px}
+#me{display:flex;align-items:center;justify-content:center;gap:12px;border-radius:18px;padding:5px 14px;position:relative}
+#mine{--w:clamp(50px,14vw,62px)!important;display:flex;min-height:calc(var(--w)*1.42)}
+#mei{font-weight:700;font-size:14px;line-height:1.35;min-width:88px}
+#raise{display:flex;flex-direction:column;gap:8px}
+#raise input{width:100%;height:36px;margin:0;accent-color:var(--sun)}
+#raise .btn{min-height:44px;font-size:14px;padding:0 4px}
+.seg .btn.on{background:var(--cream);color:var(--ink)}
+</style>
+<section id="poker" class="screen">
+<div id="felt">
+<div id="bots"></div>
+<div><div id="board"></div><div id="pot"></div><div id="psay"></div></div>
+<div id="me"><div id="mine"></div><div id="mei"></div></div>
+</div>
+<div id="raise" hidden><div class="row" id="rpre"></div><input type="range" id="rng" aria-label="Raise amount"></div>
+<div class="row seg" id="blinds"></div>
+<div class="row" id="pkb"></div>
+</section>
+
+<style>
+#roul{gap:6px}
+#hist{display:flex;gap:4px;height:30px;overflow:hidden;flex:none}
+#hist span{flex:none;width:30px;font:900 14px/30px var(--body);text-align:center;border-radius:8px}
+.R{background:#cf2233}.B{background:#1c1718}.G{background:#12834f}
+#rg{flex:1;min-height:372px;position:relative;display:grid;grid-template-columns:48px 48px 1fr 1fr 1fr;grid-template-rows:repeat(14,1fr);gap:2px;background:#e9d8b4;border:3px solid #e9d8b4;border-radius:14px;overflow:hidden}
+#rg button{color:#fff;font:900 16px/1 var(--body);border-radius:0;background:#0f6b43}
+#rg button.R{background:#cf2233}#rg button.B{background:#1c1718}
+#rg button.v{font-size:14px}#rg button.v span{writing-mode:vertical-rl;white-space:nowrap}
+#rg button.hit{box-shadow:inset 0 0 0 4px var(--sun);animation:flash2 .3s steps(2) 6}@keyframes flash2{50%{filter:brightness(1.7)}}
+#rc{position:absolute;inset:0;pointer-events:none}
+#rc .chip,.bx>.chip{--z:30px;position:absolute;translate:-50% -50%;box-shadow:0 2px 3px #000a}
+#rw{position:absolute;inset:0;background:#5f2817f5;display:grid;place-items:center;align-content:center;z-index:3;transition:opacity .25s}
+#rw svg{width:min(92vw,54vh,420px);display:block}
+#rw .say{font:400 34px/1.2 var(--show);min-height:1.2em;text-align:center}
+.wrapr{position:relative;flex:1;min-height:372px;display:flex}
+</style>
+<section id="roul" class="screen">
+<div id="hist"></div>
+<div class="wrapr"><div id="rg"></div><div id="rw" hidden><svg viewBox="-150 -150 300 300"><g id="wheel"></g><circle id="ball" r="6" fill="#fff" stroke="#999"/></svg><div class="say" id="rsay"></div></div></div>
+<div class="rack"></div>
+<div class="row" id="rob"></div>
+</section>
+
+<style>
+.scene{perspective:700px;display:flex;justify-content:center;align-items:center;gap:20px;--d:56px;flex:none}
+.die{width:var(--d,62px);height:var(--d,62px);transform-style:preserve-3d;position:relative}
+.die .cube{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.1s cubic-bezier(.15,.7,.25,1)}
+.die .f{position:absolute;inset:0;border-radius:16%;background:var(--dc,#e8303f);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 0 2px #0002}
+.die .f svg{width:100%;height:100%;display:block}
+.die.toss{animation:toss 1.1s cubic-bezier(.3,.5,.4,1)}
+@keyframes toss{0%{transform:translate(-160px,120px) scale(1.5)}35%{transform:translate(50px,-46px) scale(1.15)}55%{transform:translate(18px,8px)}75%{transform:translate(6px,-14px)}100%{transform:none}}
+#craps{gap:6px}
+#tray{padding-left:84px;height:clamp(92px,17vh,150px);border-radius:20px;background:#0c3b69;display:flex;align-items:center;justify-content:center;gap:18px;position:relative;flex:none;overflow:hidden}
+#ctot{font:400 46px/1 var(--show);min-width:62px;text-align:center}
+#csay{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-weight:700;color:var(--sun);font-size:15px}
+#ct{flex:1;min-height:288px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1.5fr 1fr 1fr .9fr 1.1fr;gap:3px}
+.bx{position:relative;border:2px solid #fff9;border-radius:9px;font:700 14px/1.15 var(--body);color:#fff;text-align:center;padding:2px}
+.bx small{display:block;font:500 13px/1.2 var(--body);opacity:.85}
+.bx big{display:block;font:400 25px/1.1 var(--show);color:var(--sun)}
+.bx:active{background:#fff2}
+.bx>.chip{left:50%;top:70%}
+.wide:has(.chip){padding-right:36px}
+.wide>.chip{left:auto;right:2px;top:50%}
+.bx.win{animation:winb .3s steps(2) 5}@keyframes winb{50%{background:var(--sun);color:var(--ink)}}
+.puck{position:absolute;top:-2px;right:-2px;background:#fff;color:#17171c;font:900 13px/24px var(--body);width:30px;border-radius:12px}
+#cpuck{max-width:86px;text-align:center;position:absolute;left:10px;top:10px;border-radius:12px;padding:3px 10px;font:900 13px/1.3 var(--body);background:#111;color:#fff}
+#cpuck.on{background:#fff;color:#111}
+</style>
+<section id="craps" class="screen">
+<div id="tray"><span id="cpuck">Off</span><div class="scene" id="cd"></div><div id="ctot"></div><div id="csay"></div></div>
+<div id="ct"></div>
+<div class="rack"></div>
+<div class="row" id="crb"></div>
+</section>
+
+<style>
+#bau{gap:8px}
+#plate{position:relative;flex:1 1 150px;min-height:138px;max-height:270px;display:grid;place-items:center}
+#plate::before{content:"";position:absolute;width:min(290px,78%);aspect-ratio:1.7;border-radius:50%;background:radial-gradient(#fff 56%,#2c63b5 57% 61%,#f5f3ec 62% 90%,#2c63b5 91%);box-shadow:0 9px 0 #7d140c}
+#bd{gap:12px;--d:54px}
+#bd .die{--dc:#fff6dd}
+#bowl{position:absolute;width:min(270px,72%);transform:translateY(-130%);opacity:0;transition:transform .45s cubic-bezier(.3,0,.3,1),opacity .3s;pointer-events:none}
+#bowl.dn{transform:translateY(-6%);opacity:1}
+#bowl.dn svg{animation:shake .16s linear 8}@keyframes shake{25%{transform:translate(-12px,-7px) rotate(-6deg)}75%{transform:translate(12px,4px) rotate(6deg)}}
+#bsay{text-align:center;font:400 28px/1.15 var(--show);color:var(--sun);min-height:1.2em}
+#mat{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:5px;background:#8e1a10;padding:5px;border-radius:18px;flex:2 1 250px;min-height:200px;max-height:350px}
+#mat .bx{background:#ffe6a0;color:#7d140c;border:0;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;font-weight:900;font-size:15px}
+#mat .bx{min-height:0}#mat svg{flex:1;min-height:0;height:0;width:100%}
+#mat .bx small{display:inline;font-weight:500;opacity:1}
+#mat .bx>.chip{--z:40px;left:auto;right:-14px;top:26px}
+#mat .bx.dim{filter:brightness(.6)}
+#mat .bx.win{box-shadow:0 0 0 4px var(--sun)}
+.mul{position:absolute;left:6px;top:6px;background:#a5132f;color:#fff;border-radius:12px;padding:1px 9px;font:900 17px/1.4 var(--body);animation:pop .3s}
+</style>
+<section id="bau" class="screen">
+<div id="plate"><div class="scene" id="bd"></div><div id="bowl"><svg viewBox="0 0 200 120"><path d="M10 104C10 40 50 14 100 14s90 26 90 90c-50 16-130 16-180 0z" fill="#2c63b5"/><path d="M100 14c50 0 90 26 90 90-20 7-45 10-70 11 40-26 30-76-20-101z" fill="#1c4585"/><path d="M12 92c50 16 126 16 176 0" stroke="#f5f3ec" stroke-width="5" fill="none"/><rect x="76" y="4" width="48" height="14" rx="6" fill="#f5f3ec"/><g fill="none" stroke="#f5f3ec" stroke-width="4"><path d="M34 70c10-16 24-16 24 0s-16 12-12 2M86 60c10-16 26-16 26 0s-17 12-13 2M142 70c10-16 24-16 24 0s-16 12-12 2"/></g></svg></div></div>
+<div id="bsay" class="say"></div>
+<div id="mat"></div>
+<div class="rack"></div>
+<div class="row" id="bab"></div>
+</section>
+
+<style>
+#atm{align-items:center;justify-content:center}
+#box{width:100%;max-width:360px;background:#d5cdbd;border-radius:26px 26px 12px 12px;padding:16px 18px 0;color:var(--ink);box-shadow:0 10px 0 #0a4a51;position:relative}
+#box h2{margin:0 -18px 14px;margin-top:-16px;background:var(--red);color:#fff;border-radius:26px 26px 0 0;font:400 32px/62px var(--show);text-align:center}
+#scr{background:#0d3b2e;color:#a8f5c8;border-radius:12px;border:8px solid #3b3a3c;padding:16px;min-height:172px;font:700 17px/1.45 var(--body);display:flex;flex-direction:column;justify-content:space-between}
+#scr output{font:400 40px/1.1 var(--show);color:#fff}
+#wd{width:100%;margin:16px 0}
+#slot{height:16px;background:#2b2a2c;border-radius:8px;margin:0 14px;position:relative;z-index:2}
+#mouth{height:112px;overflow:hidden;margin:-8px 26px 0}
+#cash{width:100%;height:104px;transform:translateY(-105%);transition:transform 1.3s steps(9);background:none;display:block}
+#cash.out{transform:none}
+#cash svg{width:100%;height:100%}
+</style>
+<section id="atm" class="screen">
+<div id="box"><h2>ATM</h2><div id="scr"><div id="amsg"></div><output id="abal"></output></div>
+<button class="btn go" id="wd">Withdraw $200</button><div id="slot"></div>
+<div id="mouth"><button id="cash" aria-label="Take the cash"><svg viewBox="0 0 260 104" preserveAspectRatio="none"><path d="M0 0h260v100H0z" fill="#4c8f56"/><path d="M4 0h252v96H4z" fill="#8fce8d"/><path d="M14 0h232v86H14z" fill="none" stroke="#3a7a45" stroke-width="3"/><circle cx="130" cy="42" r="29" fill="#d8f2cf" stroke="#3a7a45" stroke-width="3"/><path d="M119 44c2 8 20 8 22 0" fill="none" stroke="#3a7a45" stroke-width="4" stroke-linecap="round"/><circle cx="120" cy="35" r="4" fill="#3a7a45"/><circle cx="140" cy="35" r="4" fill="#3a7a45"/><text x="28" y="32" font-family="Shrikhand,serif" font-size="25" fill="#2c6136">200</text><text x="188" y="78" font-family="Shrikhand,serif" font-size="25" fill="#2c6136">200</text></svg></button></div></div>
+</section>
+
+<style>
+#ledger{gap:14px}
+#worth{font:400 clamp(46px,16vw,68px)/1.05 var(--show)}
+#ledger p{margin:0}
+#lc{width:100%;height:clamp(140px,26vh,230px);flex:none;display:block;overflow:visible}
+#lt{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+#lt div{font-size:14px;line-height:1.3}#lt b{display:block;font:400 26px/1.15 var(--show)}
+#lg{border-top:2px solid #fff3}
+#lg div{display:grid;grid-template-columns:1fr auto 92px;gap:8px;padding:9px 0;border-bottom:1px solid #fff2;align-items:baseline}
+#lg b{text-align:right}#lg span+span{font-size:14px;opacity:.8}
+.pl{color:#ffe07a}.mi{color:#ffb3a8}
+/* sheets */
+#sheet{position:fixed;inset:0;background:#1a0609cc;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#sheet>div{background:var(--cream);color:var(--ink);width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:22px 20px calc(20px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));max-height:86%;overflow-y:auto;animation:rise .25s}
+@keyframes rise{from{transform:translateY(60%)}}
+#sheet h2{font:400 30px/1.15 var(--show);margin:0 0 10px}
+#sheet p{margin:0 0 14px}
+#sheet dl{display:grid;grid-template-columns:1fr auto;margin:0 0 16px}
+#sheet dt,#sheet dd{margin:0;padding:7px 0;border-bottom:1px solid #2a0d1222}#sheet dd{font-weight:900;text-align:right}
+#sheet dt svg{width:30px;height:30px;vertical-align:middle;margin-right:8px}
+#sheet .btn:not(.go){background:#2a0d1218;color:var(--ink)}
+#toast{position:fixed;left:50%;top:calc(70px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)));transform:translateX(-50%);background:var(--ink);color:var(--cream);font-weight:700;border-radius:20px;padding:10px 18px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;width:max-content;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
+#big{position:fixed;inset:0;display:grid;place-items:center;align-content:center;z-index:16;pointer-events:none;text-align:center;font:400 clamp(44px,15vw,72px)/1 var(--show);color:var(--sun);-webkit-text-stroke:9px #2a0d12;paint-order:stroke fill;animation:pop .4s}
+#big small{font-size:.6em;color:#fff}
+</style>
+<section id="ledger" class="screen">
+<div><div id="worth"></div><p id="ltxt"></p></div>
+<svg id="lc" role="img" aria-label="Balance over time"></svg>
+<div id="lt"></div>
+<div id="lg"></div>
+<div class="row"><button class="btn" id="snd"></button><button class="btn" id="reset">Start over</button></div>
+</section>
+</div>
+
+<div id="sheet" hidden><div></div></div>
+<div id="toast" role="status"></div>
+<canvas id="fx"></canvas>
+<div id="big" hidden></div>
+
+<script src="engine.js"></script>
+
+<script src="app.js"></script>
+</body>
+</html>
