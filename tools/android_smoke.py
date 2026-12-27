@@ -32,8 +32,12 @@ def worth():
 print(subprocess.run(['adb','install','-r','FunMoneyCasino.apk'],capture_output=True,text=True).stdout);adb('logcat','-c');start();shot('1-lobby')
 if worth()!=200:fail('a new player should have $200')
 tap('Slots');time.sleep(2)
-for i in range(6):tap('Spin');time.sleep(5)
-time.sleep(8);shot('2-slots');adb('shell','input','keyevent','BACK');time.sleep(2);shot('3-back')
+def ready(): # reels stopped and no free spins left
+    for _ in range(40):
+        if any(t=='Spin' for t,_ in nodes()):return
+        time.sleep(3)
+for i in range(6):ready();tap('Spin');time.sleep(5)
+ready();shot('2-slots');adb('shell','input','keyevent','BACK');time.sleep(2);shot('3-back')
 if P not in next((l for l in adb('shell','dumpsys','activity','activities').splitlines() if 'esumedActivity' in l),''):fail('Back left the app instead of the table')
 a=worth();adb('shell','am','force-stop',P);time.sleep(2);start();shot('4-reopened');b=worth();print('before closing',a,'after reopening',b)
 if a!=b:fail(f'balance was {a}, now {b}')
