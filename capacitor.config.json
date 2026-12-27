@@ -1,0 +1,13 @@
+{
+  "appId": "com.funmoney.casino",
+  "appName": "Fun Money Casino",
+  "webDir": "game",
+  "backgroundColor": "#7d0f2c",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
+}

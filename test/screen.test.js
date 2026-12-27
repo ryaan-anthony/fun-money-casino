@@ -1,0 +1,48 @@
+// Plays the real screens at random, and checks after every round that
+//  1. every dollar is accounted for: balance + chips on tables = $200 + ATM cash + winnings - losses
+//  2. what the player sees (reels, dice, wheel, cards) is what was paid
+// Run with: npm run test:screen   (SECONDS_EACH=60 for longer; SHOTS=folder saves pictures)
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert/strict'),E=require('../game/engine.js');
+const root=path.join(__dirname,'../game'),types={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2'};
+const srv=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index.html':q.url.split('?')[0]);fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'content-type':types[path.extname(f)]||'text/plain'});r.end(d)})});
+const T=+(process.env.SECONDS_EACH||20)*1000,SHOTS=process.env.SHOTS;
+(async()=>{await new Promise(r=>srv.listen(0,r));const url='http://localhost:'+srv.address().port;
+  const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{}),errs=[];let bad=0;
+  const open=async(fast,state)=>{const c=await b.newContext({viewport:{width:390,height:760},hasTouch:true}),g=await c.newPage();g.on('pageerror',e=>errs.push(e.stack||e.message));g.on('console',m=>m.type()==='error'&&!/favicon|404/.test(m.text())&&errs.push(m.text()));
+    await g.addInitScript(([fast,state])=>{try{const s=JSON.parse(localStorage.funmoney1);window.__saved=s.bal+Object.values(s.risk).reduce((a,b)=>a+b,0)}catch{}
+      if(state&&!localStorage.funmoney1)localStorage.funmoney1=JSON.stringify(state);const reels=()=>[...document.querySelectorAll('.strip')].map(s=>[...s.children].slice(0,3).map(x=>x.querySelector('use').getAttribute('href').slice(3)));let last=null; // the reels are read at the very moment they pay, before a free spin can start
+      Object.defineProperty(window,'__last',{get:()=>last,set(v){if(v?.game==='slots')v.shown=reels();last=v}});if(fast){const st=setTimeout,pn=performance.now.bind(performance),raf=requestAnimationFrame.bind(window);window.setTimeout=(f,ms,...a)=>st(f,(ms||0)/12,...a);performance.now=()=>pn()*12;window.requestAnimationFrame=f=>raf(()=>f(performance.now()))}},[fast,state]);
+    await g.goto(url);await g.waitForFunction(()=>window.__casino);return g};
+  // runs inside the page: is the money right, and does the screen show the outcome that was paid?
+  const check=()=>{const C=window.__casino,S=C.state(),L=window.__last;window.__last=null;const out=[],net=Object.values(S.g).reduce((a,x)=>a+x.net,0),want=200+S.atm+net,rounds=Object.values(S.g).reduce((a,x)=>a+x.n,0);
+    if(C.worth()!==want)out.push(`money: have ${C.worth()}, expected ${want}`);if(S.bal<0||!Number.isInteger(S.bal)||Object.values(S.risk).some(x=>x<0||!Number.isInteger(x)))out.push('bad balance '+JSON.stringify([S.bal,S.risk]));
+    const front=id=>[...document.querySelectorAll(id+' .cube')].map(c=>{const m=new DOMMatrix(c.style.transform);let best=-9,at=0;[...c.children].forEach((f,i)=>{const z=m.multiply(new DOMMatrix(f.style.transform.replace(/translateZ\(.*\)$/,''))).m33;if(z>best){best=z;at=i}});return at});
+    if(L){const eq=(a,b,m)=>JSON.stringify(a)===JSON.stringify(b)||out.push(`${m}: shows ${JSON.stringify(a)}, paid ${JSON.stringify(b)}`);
+      if(L.game==='slots'){eq(L.shown,L.grid,'reels');eq(L.ret,slotPay(L.bet,slotEval(L.grid),L.free),'slots')}
+      if(L.game==='craps'){eq(front('#cd').map(x=>x+1),L.d,'dice');eq(+document.querySelector('#ctot').textContent,L.d[0]+L.d[1],'dice total')}
+      if(L.game==='bau')eq(front('#bd'),L.d,'dice');
+      if(L.game==='roul'){const w=+document.querySelector('#wheel').getAttribute('transform').match(/[-\d.]+/)[0],q=document.querySelector('#ball'),a=Math.atan2(+q.getAttribute('cx'),-q.getAttribute('cy'))*180/Math.PI,k=Math.round((((a-w)%360+360)%360)/(360/37))%37;eq(RW[k],L.n,'ball');eq(parseInt(document.querySelector('#rsay').textContent),L.n,'number')}
+      if(L.game==='bj'){const card=e=>[...e.querySelectorAll('.card')].map(x=>x._c);eq(card(document.querySelector('#dh')),L.D,'dealer');eq([...document.querySelectorAll('#hands>div')].map(card),L.H.map(h=>h.c),'hands');eq([...document.querySelectorAll('#hands .tot')].map(x=>+x.textContent),L.H.map(h=>bjTotal(h.c).t),'totals')}}
+    return{out,rounds,game:L?.game}};
+  for(const game of['slots','bj','poker','roul','craps','bau']){const g=await open(true,{bal:100200,atm:100000,trips:500,hist:[100200],peak:200,best:0,g:{},risk:{},mute:true,sb:10,bl:0}),end=Date.now()+T;let rounds=0,seen=0,atm=0;await g.click(`#lobby [data-go=${game}]`);
+    while(Date.now()<end){
+      const did=await g.evaluate(game=>{const q=s=>[...document.querySelectorAll(s)].filter(e=>!e.disabled&&e.offsetParent&&getComputedStyle(e).visibility!=='hidden'),any=a=>a[Math.floor(Math.random()*a.length)];
+        if(window.__last)return'';
+        if(!document.querySelector('#atm.on')&&__casino.worth()<20&&!Object.values(__casino.state().risk).some(x=>x)){document.querySelector('#sheet').hidden=true;document.querySelector('#back').click();document.querySelector('#lobby [data-go=atm]').click();document.querySelector('#wd').click();return'atm'}
+        if(document.querySelector('#atm.on')){document.querySelector('#cash').click();if(__casino.worth()<20)document.querySelector('#wd').click();if(__casino.worth()>=20){document.querySelector('#back').click();document.querySelector(`#lobby [data-go=${game}]`).click()}return''}
+        if(!document.querySelector('#sheet').hidden){document.querySelector('#sheet').hidden=true}
+        const r=q('#rng')[0];if(r&&Math.random()<.5){r.value=+r.min+Math.random()*(r.max-r.min);r.dispatchEvent(new Event('input'))}
+        const go=q(`#${game} .btn.go`),all=q(`#${game} button`).filter(e=>e.id!=='auto');const e=Math.random()<.45&&go.length?any(go):any(all);if(!e)return'';
+        if(game==='roul'&&e.closest('#rg')){const b=e.getBoundingClientRect();e.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX:b.left+Math.random()*b.width,clientY:b.top+Math.random()*b.height}))}else e.click();return''},game);
+      if(did==='atm')atm++;await g.waitForTimeout(6);const r=await g.evaluate(check);if(r.game){seen++}rounds=r.rounds;if(r.out.length){bad++;console.log('FAIL',game,r.out.join('; '));if(bad>5)break}}
+    // walking away and coming back later must not cost or make money
+    await g.evaluate(()=>document.querySelector('#back').click());
+    if(game==='bau'||game==='roul'||game==='craps'){await g.reload();await g.waitForFunction(()=>window.__casino);const[before,after]=await g.evaluate(()=>[__saved,__casino.worth()]);if(after!==before){bad++;console.log(`FAIL ${game}: ${before} became ${after} after reopening`)}}
+    console.log(`${game}: ${rounds} rounds played, ${seen} compared with the screen, ${atm} ATM trips`);if(seen<8){bad++;console.log('FAIL too few rounds')}await g.context().close()}
+  // odds and ends
+  {const g=await open(true,null);await g.click('#lobby [data-go=atm]');assert.equal(await g.isDisabled('#wd'),true,'the ATM is shut while you have money');await g.context().close();
+   const h=await open(true,{bal:3,atm:0,trips:0,hist:[200,7],peak:200,best:0,g:{bj:{net:-193,n:9}},risk:{bau:4},mute:true,sb:10,bl:0});assert.equal(await h.evaluate(()=>__casino.worth()),7,'chips left on a table come back');await h.click('#lobby [data-go=atm]');await h.click('#wd');await h.waitForFunction(()=>/take/.test(document.querySelector('#amsg').textContent));await h.evaluate(()=>{const c=document.querySelector('#cash');c.click();c.click()});assert.equal(await h.evaluate(()=>__casino.worth()),207,'one withdrawal is $200, however often you tap');await h.context().close();console.log('ATM and saved chips: ok')}
+  {const g=await open(true,null);let trips=0;await g.click('#lobby [data-go=bau]');for(let i=0;i<4000&&trips<3;i++){await g.evaluate(()=>{const q=s=>document.querySelector(s),w=__casino.worth();if(q('#atm.on')){q('#cash').click();if(__casino.worth()<20)q('#wd').click();else{q('#back').click();q('#lobby [data-go=bau]').click()}}else if(w<20&&!Object.values(__casino.state().risk).some(x=>x)){q('#back').click();q('#lobby [data-go=atm]').click()}else{q('#sheet').hidden=true;const c=[...document.querySelectorAll('#bau .rack button:not([disabled])')].at(-1);c?.click();document.querySelectorAll('#mat .bx')[Math.floor(Math.random()*6)].click();q('#bab .go').click()}});await g.waitForTimeout(5);const r=await g.evaluate(check);if(r.out.length){bad++;console.log('FAIL going broke:',r.out.join('; '));break}trips=await g.evaluate(()=>__casino.state().trips)}assert.equal(trips,3);await g.context().close();console.log('went broke and used the ATM three times: ok')}
+  if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});const g=await open(false,null);const s=n=>g.screenshot({path:`${SHOTS}/${n}.png`});await g.waitForTimeout(500);await s('1-lobby');for(const k of['slots','bj','poker','roul','craps','bau']){await g.evaluate(()=>document.querySelector('#back').click());await g.click(`#lobby [data-go=${k}]`);if(k==='bj'){await g.click('#spot');await g.click('#bjb .go');await g.waitForTimeout(1500)}if(k==='poker'){await g.click('#pkb .go');await g.waitForTimeout(3500)}if(k==='roul')await g.click('[data-k="n:17"]');if(k==='craps'){await g.click('[data-k=pass]')}if(k==='bau')await g.click('[data-k=cua]');if(k==='slots'){await g.click('#spin');await g.waitForTimeout(3000)}await g.waitForTimeout(300);await s(k)}}
+  if(errs.length){bad++;console.log('Page errors:',[...new Set(errs)].slice(0,5))}
+  await b.close();srv.close();console.log(bad?'FAIL':'PASS');process.exit(bad?1:0)})();

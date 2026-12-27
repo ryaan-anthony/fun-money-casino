@@ -1,0 +1,39 @@
+"""Installs the app on a running emulator, plays, closes it completely, and checks that the balance is still there."""
+import os,re,subprocess,sys,time
+import xml.etree.ElementTree as ET
+P='com.funmoney.casino';os.makedirs('shots',exist_ok=True)
+def adb(*a,text=True):return subprocess.run(['adb',*a],capture_output=True,text=text,timeout=120).stdout
+def shot(n):open(f'shots/{n}.png','wb').write(adb('exec-out','screencap','-p',text=False))
+def nodes():
+    for _ in range(12):
+        adb('shell','uiautomator','dump','/sdcard/u.xml');x=adb('exec-out','cat','/sdcard/u.xml')
+        try:r=[((n.get('text')or n.get('content-desc')or'').strip(),n.get('bounds')) for n in ET.fromstring(x[x.index('<?xml'):x.rindex('>')+1]).iter('node')]
+        except Exception:r=[]
+        if any(t for t,_ in r):return r
+        time.sleep(3)
+    return []
+def tap(label):
+    for t,b in nodes():
+        if t==label or t.startswith(label+' '):
+            a=list(map(int,re.findall(r'\d+',b)));adb('shell','input','tap',str((a[0]+a[2])//2),str((a[1]+a[3])//2));return
+    shot('missing');fail(f'no "{label}" on the screen: {[t for t,_ in nodes() if t][:40]}')
+def fail(m):
+    open('shots/logcat.txt','w').write(adb('logcat','-d'));print('FAIL:',m);sys.exit(1)
+def start():adb('shell','am','start','-W','-n',P+'/.MainActivity');time.sleep(12)
+def worth():
+    tap('Ledger');time.sleep(2);shot('ledger');v=[int(t[1:].replace(',','')) for t,_ in nodes() if re.fullmatch(r'\$[\d,]+',t)];adb('shell','input','keyevent','BACK');time.sleep(1.5)
+    return v[0] if v else fail('no balance in the ledger')
+print(subprocess.run(['adb','install','-r','FunMoneyCasino.apk'],capture_output=True,text=True).stdout);adb('logcat','-c');start();shot('1-lobby')
+if worth()!=200:fail('a new player should have $200')
+tap('Slots');time.sleep(2)
+for i in range(6):tap('Spin');time.sleep(5)
+time.sleep(8);shot('2-slots');adb('shell','input','keyevent','BACK');time.sleep(2);shot('3-back')
+if P not in next((l for l in adb('shell','dumpsys','activity','activities').splitlines() if 'esumedActivity' in l),''):fail('Back left the app instead of the table')
+a=worth();adb('shell','am','force-stop',P);time.sleep(2);start();shot('4-reopened');b=worth();print('before closing',a,'after reopening',b)
+if a!=b:fail(f'balance was {a}, now {b}')
+for g,s in[('Blackjack','5'),('Poker','6'),('Roulette','7'),('Craps','8'),('Bầu Cua','9')]:
+    tap(g);time.sleep(2);shot(f'{s}-{g.split()[0]}');adb('shell','input','keyevent','BACK');time.sleep(2)
+log=adb('logcat','-d');open('shots/logcat.txt','w').write(log)
+bad=[l for l in log.splitlines() if P in l and 'FATAL' in l or 'Uncaught' in l]
+if bad or not adb('shell','pidof',P).strip():fail('the app crashed: '+' '.join(bad[:3]))
+print('PASS')
