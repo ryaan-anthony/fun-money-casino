@@ -19,7 +19,7 @@ def tap(label):
     shot('missing');fail(f'no "{label}" on the screen: {[t for t,_ in nodes() if t][:40]}')
 def fail(m):
     log=adb('logcat','-d');open('shots/logcat.txt','w').write(log);shot('failed');print('FAIL:',m)
-    print('\n'.join([l for l in log.splitlines() if re.search(r'AndroidRuntime|FATAL|Uncaught|Capacitor|'+re.escape(P),l)][-70:]));pictures();sys.exit(1)
+    print('\n'.join([l for l in log.splitlines() if re.search(r'FATAL|Uncaught|Capacitor|Killing|WIN DEATH|Force removing|Fatal signal|lowmemorykiller|has died|AndroidRuntime: (Process|java|\tat|Caused)|'+re.escape(P),l)][-90:]));pictures();sys.exit(1)
 def pictures(): # small copies in the build log, for when the files can't be downloaded
     import base64,io,glob
     from PIL import Image
@@ -44,7 +44,12 @@ if P not in next((l for l in adb('shell','dumpsys','activity','activities').spli
 a=worth();adb('shell','am','force-stop',P);time.sleep(2);start();shot('4-reopened');b=worth();print('before closing',a,'after reopening',b)
 if a!=b:fail(f'balance was {a}, now {b}')
 for g,s in[('Blackjack','5'),('Poker','6'),('Roulette','7'),('Craps','8'),('Bầu Cua','9')]:
-    tap(g);time.sleep(2);shot(f'{s}-{g.split()[0]}');adb('shell','input','keyevent','BACK');time.sleep(2)
+    tap(g)
+    for _ in range(6): # the table's own help button shows that it is open
+        time.sleep(2)
+        if any(t=='What pays' for t,_ in nodes()):break
+    else:fail(f'{g} did not open')
+    shot(f'{s}-{g.split()[0]}');adb('shell','input','keyevent','BACK');time.sleep(2)
 log=adb('logcat','-d');open('shots/logcat.txt','w').write(log)
 bad=[l for l in log.splitlines() if re.search(r'AndroidRuntime: Process: '+re.escape(P)+r'|(chromium|Capacitor/Console).*Uncaught',l)]
 if bad or not adb('shell','pidof',P).strip():fail('the app crashed: '+' '.join(bad[:3]))
