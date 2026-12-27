@@ -18,7 +18,13 @@ def tap(label):
             a=list(map(int,re.findall(r'\d+',b)));adb('shell','input','tap',str((a[0]+a[2])//2),str((a[1]+a[3])//2));return
     shot('missing');fail(f'no "{label}" on the screen: {[t for t,_ in nodes() if t][:40]}')
 def fail(m):
-    open('shots/logcat.txt','w').write(adb('logcat','-d'));print('FAIL:',m);sys.exit(1)
+    log=adb('logcat','-d');open('shots/logcat.txt','w').write(log);shot('failed');print('FAIL:',m)
+    print('\n'.join([l for l in log.splitlines() if re.search(r'AndroidRuntime|FATAL|Uncaught|Capacitor|'+re.escape(P),l)][-70:]));pictures();sys.exit(1)
+def pictures(): # small copies in the build log, for when the files can't be downloaded
+    import base64,io,glob
+    from PIL import Image
+    for f in sorted(glob.glob('shots/*.png')):
+        im=Image.open(f).convert('RGB');im.thumbnail((300,660));b=io.BytesIO();im.save(b,'JPEG',quality=60);print(f'PICTURE {os.path.basename(f)} {base64.b64encode(b.getvalue()).decode()}')
 def start():adb('shell','am','start','-W','-n',P+'/.MainActivity');time.sleep(12)
 def worth():
     tap('Ledger');time.sleep(2);shot('ledger');v=[int(t[1:].replace(',','')) for t,_ in nodes() if re.fullmatch(r'\$[\d,]+',t)];adb('shell','input','keyevent','BACK');time.sleep(1.5)
@@ -36,4 +42,4 @@ for g,s in[('Blackjack','5'),('Poker','6'),('Roulette','7'),('Craps','8'),('Bầ
 log=adb('logcat','-d');open('shots/logcat.txt','w').write(log)
 bad=[l for l in log.splitlines() if P in l and 'FATAL' in l or 'Uncaught' in l]
 if bad or not adb('shell','pidof',P).strip():fail('the app crashed: '+' '.join(bad[:3]))
-print('PASS')
+pictures();print('PASS')

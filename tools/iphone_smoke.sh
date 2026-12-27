@@ -13,6 +13,9 @@ python3 - <<'P'
 from PIL import Image
 import sys
 im=Image.open('shots/1-open.png').convert('RGB').resize((120,260));px=[im.getpixel((x,y)) for x in range(120) for y in range(260)]
+import base64,io,glob,os
+for f in sorted(glob.glob('shots/*.png')): # small copies in the build log
+    s=Image.open(f).convert('RGB');s.thumbnail((300,660));b=io.BytesIO();s.save(b,'JPEG',quality=60);print(f'PICTURE {os.path.basename(f)} {base64.b64encode(b.getvalue()).decode()}')
 sun=sum(r>225 and 180<g<235 and b<110 for r,g,b in px)/len(px);print(f'lobby sign covers {sun:.0%}');sys.exit(0 if sun>.03 else 'FAIL: the lobby did not appear')
 P
 echo PASS

@@ -15,8 +15,6 @@ jobs:
       - run: npm ci
       - name: Rules and odds
         run: npm test
-      - name: Planted mistakes are caught
-        run: npm run test:mutants
       - run: npx playwright install --with-deps chromium
       - name: What the screen shows is what gets paid
         run: npm run test:screen
@@ -24,6 +22,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screens, path: shots }
+  mistakes: # plants errors in the rules and checks that the tests notice
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm run test:mutants
   android:
     needs: fair
     runs-on: ubuntu-latest
@@ -55,7 +60,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: python3 tools/android_smoke.py
+          script: pip install --quiet --break-system-packages pillow && python3 tools/android_smoke.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android-screenshots, path: shots }
@@ -86,7 +91,7 @@ jobs:
   # A version tag, such as v1.0, publishes the Android app
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [android, iphone]
+    needs: [android, iphone, mistakes]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
