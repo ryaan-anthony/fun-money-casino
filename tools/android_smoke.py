@@ -13,7 +13,7 @@ def nodes():
         time.sleep(3)
     return []
 def tap(label):
-    for t,b in nodes():
+    for t,b in sorted(nodes(),key=lambda x:x[0]!=label): # an exact match first
         if t==label or t.startswith(label+' '):
             a=list(map(int,re.findall(r'\d+',b)));adb('shell','input','tap',str((a[0]+a[2])//2),str((a[1]+a[3])//2));return
     shot('missing');fail(f'no "{label}" on the screen: {[t for t,_ in nodes() if t][:40]}')
@@ -25,9 +25,15 @@ def pictures(): # small copies in the build log, for when the files can't be dow
     from PIL import Image
     for f in sorted(glob.glob('shots/*.png')):
         im=Image.open(f).convert('RGB');im.thumbnail((300,660));b=io.BytesIO();im.save(b,'JPEG',quality=60);print(f'PICTURE {os.path.basename(f)} {base64.b64encode(b.getvalue()).decode()}')
+def back(): # Back must lead to the lobby, however slow the phone
+    adb('shell','input','keyevent','BACK')
+    for _ in range(12):
+        time.sleep(1.5);n=[t for t,_ in nodes()]
+        if 'ATM' in n and 'Ledger' in n and 'Back to the casino floor' not in n:return
+    fail('Back did not lead to the lobby')
 def start():adb('shell','am','start','-W','-n',P+'/.MainActivity');time.sleep(12)
 def worth():
-    tap('Ledger');time.sleep(2);shot('ledger');v=[int(t[1:].replace(',','')) for t,_ in nodes() if re.fullmatch(r'\$[\d,]+',t)];adb('shell','input','keyevent','BACK');time.sleep(1.5)
+    tap('Ledger');time.sleep(2);shot('ledger');v=[int(t[1:].replace(',','')) for t,_ in nodes() if re.fullmatch(r'\$[\d,]+',t)];back()
     return v[0] if v else fail('no balance in the ledger')
 adb('shell','settings','put','global','hide_error_dialogs','1') # the virtual phone's own hiccups, not ours
 time.sleep(20)
@@ -39,7 +45,7 @@ def ready(): # reels stopped and no free spins left
         if any(t=='Spin' for t,_ in nodes()):return
         time.sleep(3)
 for i in range(6):ready();tap('Spin');time.sleep(5)
-ready();shot('2-slots');adb('shell','input','keyevent','BACK');time.sleep(2);shot('3-back')
+ready();shot('2-slots');back();shot('3-back')
 if P not in next((l for l in adb('shell','dumpsys','activity','activities').splitlines() if 'esumedActivity' in l),''):fail('Back left the app instead of the table')
 a=worth();adb('shell','am','force-stop',P);time.sleep(2);start();shot('4-reopened');b=worth();print('before closing',a,'after reopening',b)
 if a!=b:fail(f'balance was {a}, now {b}')
@@ -49,7 +55,7 @@ for g,s in[('Blackjack','5'),('Poker','6'),('Roulette','7'),('Craps','8'),('Bầ
         time.sleep(2)
         if any(t=='What pays' for t,_ in nodes()):break
     else:fail(f'{g} did not open')
-    shot(f'{s}-{g.split()[0]}');adb('shell','input','keyevent','BACK');time.sleep(2)
+    shot(f'{s}-{g.split()[0]}');back()
 log=adb('logcat','-d');open('shots/logcat.txt','w').write(log)
 bad=[l for l in log.splitlines() if re.search(r'AndroidRuntime: Process: '+re.escape(P)+r'|(chromium|Capacitor/Console).*Uncaught',l)]
 if bad or not adb('shell','pidof',P).strip():fail('the app crashed: '+' '.join(bad[:3]))
