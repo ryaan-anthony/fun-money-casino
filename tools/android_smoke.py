@@ -46,6 +46,6 @@ if a!=b:fail(f'balance was {a}, now {b}')
 for g,s in[('Blackjack','5'),('Poker','6'),('Roulette','7'),('Craps','8'),('Bầu Cua','9')]:
     tap(g);time.sleep(2);shot(f'{s}-{g.split()[0]}');adb('shell','input','keyevent','BACK');time.sleep(2)
 log=adb('logcat','-d');open('shots/logcat.txt','w').write(log)
-bad=[l for l in log.splitlines() if P in l and 'FATAL' in l or 'Uncaught' in l]
+bad=[l for l in log.splitlines() if re.search(r'AndroidRuntime: Process: '+re.escape(P)+r'|(chromium|Capacitor/Console).*Uncaught',l)]
 if bad or not adb('shell','pidof',P).strip():fail('the app crashed: '+' '.join(bad[:3]))
 pictures();print('PASS')
